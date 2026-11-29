@@ -421,10 +421,6 @@ export function Journal({
         </header>
 
         <div className="journal-gallery">
-          <p className="journal-index" aria-live="polite">
-            <span>{index + 1}</span> / <span>{count}</span>
-          </p>
-
           <div className="journal-viewport" ref={viewportRef}>
             <div className="journal-track" ref={trackRef}>
               {slots.map((page, position) => {
@@ -471,6 +467,9 @@ export function Journal({
           <button type="button" className="journal-action journal-action-prev" onClick={() => go(-1)}>
             {j.prev}
           </button>
+          <p className="journal-index" aria-live="polite">
+            <span>{index + 1}</span> / <span>{count}</span>
+          </p>
           <button type="button" className="journal-action journal-action-next" onClick={() => go(1)}>
             {j.next}
           </button>

@@ -118,15 +118,11 @@ export function ContactForm({
         />
       </label>
       <label htmlFor="message">
-        <span className="sr-only">
-          {t.message} <span className="req">*</span>
-        </span>
-        <textarea
+        {t.message} <span className="req">*</span>
+        <input
           id="message"
           name="message"
-          rows={4}
           required
-          placeholder={`${t.message} *`}
           value={message}
           onChange={(event) => setMessage(event.target.value)}
         />
