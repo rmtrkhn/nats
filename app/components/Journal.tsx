@@ -61,6 +61,8 @@ export function Journal({
     let sampleX = 0;
     let sampleT = 0;
     let velocity = 0;
+    let scrollAtDown = 0;
+    let claimX = false;
     const drag = {
       x: 0,
       y: 0,
@@ -106,6 +108,18 @@ export function Journal({
       };
     };
 
+    let touchBlocked = false;
+    const onTouchMove = (event: TouchEvent) => {
+      if (event.touches.length >= 2 || zoom.scale > 1 || claimX) event.preventDefault();
+    };
+    const syncTouchBlock = () => {
+      const block = !finePointer && (pointers.size >= 2 || zoom.scale > 1 || claimX);
+      if (block === touchBlocked) return;
+      touchBlocked = block;
+      if (block) viewport.addEventListener("touchmove", onTouchMove, { passive: false });
+      else viewport.removeEventListener("touchmove", onTouchMove);
+    };
+
     const paintZoom = () => {
       const frame = frameEl();
       if (zoom.scale <= 1.01) {
@@ -118,14 +132,14 @@ export function Journal({
         zoom.y = Math.max(-maxY, Math.min(maxY, zoom.y));
       }
       zoomedRef.current = zoom.scale > 1;
-      if (!frame) return;
-      if (!zoomedRef.current) {
+      if (frame && !zoomedRef.current) {
         frame.style.transform = "";
         viewport.classList.remove("is-zoom");
-        return;
+      } else if (frame) {
+        frame.style.transform = `translate3d(${zoom.x}px, ${zoom.y}px, 0) scale(${zoom.scale})`;
+        viewport.classList.add("is-zoom");
       }
-      frame.style.transform = `translate3d(${zoom.x}px, ${zoom.y}px, 0) scale(${zoom.scale})`;
-      viewport.classList.add("is-zoom");
+      syncTouchBlock();
     };
 
     const settle = (delta: number) => {
@@ -203,6 +217,7 @@ export function Journal({
         drag.moved = false;
         viewport.classList.remove("is-drag");
         paint(0);
+        syncTouchBlock();
         if (finePointer) return;
         const pts = [...pointers.values()];
         const midX = (pts[0].x + pts[1].x) / 2;
@@ -232,6 +247,7 @@ export function Journal({
       drag.y = event.clientY;
       drag.origin = pos;
       drag.pointerId = event.pointerId;
+      scrollAtDown = window.scrollY;
       sampleX = event.clientX;
       sampleT = performance.now();
       velocity = 0;
@@ -278,12 +294,17 @@ export function Journal({
       const dx = event.clientX - drag.x;
       const dy = event.clientY - drag.y;
       if (!drag.moved) {
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-        if (Math.abs(dy) > Math.abs(dx)) {
+        if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+        // A vertical pan already belongs to the page. Capturing it here slides
+        // the spread sideways while the document scrolls, which reads as shake.
+        const scrolling = Math.abs(window.scrollY - scrollAtDown) > 2;
+        if (scrolling || Math.abs(dx) < Math.abs(dy) * 1.5) {
           drag.armed = false;
           return;
         }
         drag.moved = true;
+        claimX = true;
+        syncTouchBlock();
         viewport.classList.add("is-drag");
         try {
           viewport.setPointerCapture(event.pointerId);
@@ -314,12 +335,15 @@ export function Journal({
             suppressClick.current = false;
           }, 0);
         }
+        syncTouchBlock();
         return;
       }
       if (event.pointerId !== drag.pointerId) return;
       const moved = drag.moved;
       drag.armed = false;
       drag.moved = false;
+      claimX = false;
+      syncTouchBlock();
       drag.pointerId = -1;
       viewport.classList.remove("is-drag");
       if (viewport.hasPointerCapture(event.pointerId)) {
@@ -344,21 +368,21 @@ export function Journal({
       glide(dest, Math.abs(coast) > 12);
     };
 
+    let seenWidth = width();
     const onResize = () => {
+      const next = width();
+      if (next === seenWidth) return;
+      seenWidth = next;
       if (mode === "glide") {
         mode = "rest";
         cancelAnimationFrame(raf);
         raf = 0;
       }
       drag.armed = false;
+      claimX = false;
       viewport.classList.remove("is-drag");
       paint(0);
       paintZoom();
-    };
-
-    const onTouchMove = (event: TouchEvent) => {
-      if (finePointer) return;
-      if (event.touches.length >= 2 || zoom.scale > 1) event.preventDefault();
     };
 
     paint(0);
@@ -366,7 +390,6 @@ export function Journal({
     viewport.addEventListener("pointermove", onMove);
     viewport.addEventListener("pointerup", endDrag);
     viewport.addEventListener("pointercancel", endDrag);
-    viewport.addEventListener("touchmove", onTouchMove, { passive: false });
     window.addEventListener("resize", onResize);
 
     return () => {
@@ -377,7 +400,7 @@ export function Journal({
       viewport.removeEventListener("pointermove", onMove);
       viewport.removeEventListener("pointerup", endDrag);
       viewport.removeEventListener("pointercancel", endDrag);
-      viewport.removeEventListener("touchmove", onTouchMove);
+      if (touchBlocked) viewport.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("resize", onResize);
     };
   }, [count]);
