@@ -124,7 +124,7 @@ export function ContactForm({
         <textarea
           id="message"
           name="message"
-          rows={4}
+          rows={1}
           required
           placeholder={`${t.message} *`}
           value={message}

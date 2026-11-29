@@ -384,7 +384,6 @@ h2, .project-title {
 }
 
 .contact {
-  --contact-gap: calc(22px + 16px * 1.55 + 18px);
   padding: 80px 0 40px;
 }
 
@@ -401,31 +400,25 @@ h2, .project-title {
   display: contents;
 }
 
-.contact .kicker {
-  grid-column: 1;
-  grid-row: 1;
-  margin-bottom: 0;
-}
+.contact-heading { grid-column: 1; grid-row: 1; }
 
-.contact-title { grid-column: 1; grid-row: 2; }
-
-.contact-offer { grid-column: 2; grid-row: 2; }
-
-.contact-meta { grid-column: 1; grid-row: 3; margin-top: 18px; }
+.contact-offer { grid-column: 2; grid-row: 1; }
 
 .contact-form > form,
 .contact-form > .form-status {
   grid-column: 2;
-  grid-row: 3;
+  grid-row: 2;
   align-self: start;
   margin-top: 18px;
 }
 
 .contact-links {
+  grid-column: 1;
+  grid-row: 2;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  margin: 0;
+  margin: 18px 0 0;
 }
 
 .contact-links a,
@@ -458,7 +451,7 @@ h2, .project-title {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin: 4px 0 0;
+  margin: 8px 0 0;
 }
 
 .contact-social a {
@@ -505,7 +498,8 @@ textarea {
 
 textarea {
   resize: vertical;
-  min-height: 96px;
+  min-height: 0;
+  field-sizing: content;
   font-family: var(--font-sans), system-ui, sans-serif;
   font-weight: 300;
   font-size: 12px;
@@ -559,6 +553,10 @@ textarea:focus {
   text-transform: none;
 }
 
+.consent a {
+  font-size: 12px;
+}
+
 .site-foot {
   border-top: 1px solid var(--line-soft);
 }
@@ -580,9 +578,26 @@ textarea:focus {
   margin-bottom: 8px;
 }
 
+.prose h2 {
+  font-size: clamp(18px, 2.2vw, 24px);
+  margin: 32px 0 12px;
+  max-width: 58ch;
+}
+
 .prose p {
   max-width: 58ch;
   color: var(--muted);
+}
+
+.prose ul {
+  max-width: 58ch;
+  margin: 8px 0 16px;
+  padding-left: 1.2em;
+  color: var(--muted);
+}
+
+.prose li {
+  margin-bottom: 8px;
 }
 
 .prose .btn { margin-top: 12px; }
@@ -735,19 +750,17 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 
-  .contact .kicker,
-  .contact-title,
-  .contact-meta,
+  .contact-heading,
+  .contact-links,
   .contact-offer,
   .contact-form > form,
   .contact-form > .form-status { grid-column: 1; }
 
-  .contact .kicker { grid-row: 1; }
-  .contact-title { grid-row: 2; }
-  .contact-meta { grid-row: 3; }
-  .contact-offer { grid-row: 4; }
+  .contact-heading { grid-row: 1; }
+  .contact-links { grid-row: 2; }
+  .contact-offer { grid-row: 3; }
   .contact-form > form,
-  .contact-form > .form-status { grid-row: 5; }
+  .contact-form > .form-status { grid-row: 4; }
 
   .spread.reverse .copy { order: 0; }
 

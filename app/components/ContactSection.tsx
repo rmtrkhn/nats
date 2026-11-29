@@ -10,32 +10,31 @@ export function ContactSection({ locale }: { locale: Locale }) {
     <section className="contact" id="kontakt">
       <div className="page contact-inner">
         <div className="contact-intro">
-          <p className="kicker">{copy.contactKicker}</p>
-          <h2 className="contact-title">{copy.contactTitle}</h2>
-          <div className="contact-meta">
+          <div className="contact-heading">
+            <h2 className="contact-title">{copy.contactTitle}</h2>
+            <p className="contact-social">
+              <a
+                href={studio.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+              >
+                <InstagramIcon />
+              </a>
+              <a
+                href={studio.pinterest}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Pinterest"
+              >
+                <PinterestIcon />
+              </a>
+            </p>
+          </div>
           <p className="contact-links">
             <a href={`mailto:${studio.email}`}>{studio.email}</a>
             <a href={studio.phoneHref}>{studio.phone}</a>
           </p>
-          <p className="contact-social">
-            <a
-              href={studio.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram"
-            >
-              <InstagramIcon />
-            </a>
-            <a
-              href={studio.pinterest}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Pinterest"
-            >
-              <PinterestIcon />
-            </a>
-          </p>
-          </div>
         </div>
         <div className="contact-form">
           <h2 className="contact-offer">{copy.offerTitle}</h2>
