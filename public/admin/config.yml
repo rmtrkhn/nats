@@ -5,8 +5,8 @@ backend:
   auth_methods:
     - token
 
-site_url: https://rmtrkhn.github.io/nats
-display_url: https://rmtrkhn.github.io/nats
+site_url: https://natsarchitects.com
+display_url: https://natsarchitects.com
 media_folder: public/visuals
 public_folder: /visuals
 

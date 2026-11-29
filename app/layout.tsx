@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Outfit } from "next/font/google";
 import "./globals.css";
+import { SITE_URL } from "../lib/site";
 
 const display = Cormorant_Garamond({
   subsets: ["latin", "latin-ext"],
@@ -21,7 +22,7 @@ const description =
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://rmtrkhn.github.io/nats"),
+  metadataBase: new URL(SITE_URL),
   title: "NATS — architekt wnętrz, Warszawa",
   description,
   alternates: { canonical: "/" },

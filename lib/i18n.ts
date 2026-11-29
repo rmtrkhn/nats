@@ -3,6 +3,7 @@ import studioPl from "../content/studio-pl.json";
 import { ui as uiEn } from "../content/ui/en";
 import { ui as uiPl } from "../content/ui/pl";
 import { asset } from "./asset";
+import { SITE_URL } from "./site";
 
 export type Locale = "pl" | "en";
 export type RouteId = "home" | "dziennik" | "polityka" | "dziekujemy";
@@ -45,5 +46,5 @@ export function localeHref(locale: Locale, route: RouteId, hash?: string) {
 }
 
 export function thanksRedirect(locale: Locale) {
-  return `https://rmtrkhn.github.io${localeHref(locale, "dziekujemy")}`;
+  return `${SITE_URL}${localeHref(locale, "dziekujemy")}`;
 }
