@@ -896,6 +896,12 @@ textarea:focus {
   align-items: flex-start;
 }
 
+@media (max-width: 1200px) {
+  .journal-home .journal-slide {
+    align-items: center;
+  }
+}
+
 .journal-home .journal-viewport {
   width: 100%;
   height: min(
