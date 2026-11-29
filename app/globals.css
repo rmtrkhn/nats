@@ -400,25 +400,31 @@ h2, .project-title {
   display: contents;
 }
 
-.contact-heading { grid-column: 1; grid-row: 1; }
+.contact .kicker {
+  grid-column: 1;
+  grid-row: 1;
+  margin-bottom: 0;
+}
 
-.contact-offer { grid-column: 2; grid-row: 1; }
+.contact-title { grid-column: 1; grid-row: 2; }
+
+.contact-offer { grid-column: 2; grid-row: 2; }
+
+.contact-meta { grid-column: 1; grid-row: 3; margin-top: 18px; }
 
 .contact-form > form,
 .contact-form > .form-status {
   grid-column: 2;
-  grid-row: 2;
+  grid-row: 3;
   align-self: start;
   margin-top: 18px;
 }
 
 .contact-links {
-  grid-column: 1;
-  grid-row: 2;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  margin: 18px 0 0;
+  margin: 0;
 }
 
 .contact-links a,
@@ -451,7 +457,7 @@ h2, .project-title {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin: 8px 0 0;
+  margin: 4px 0 0;
 }
 
 .contact-social a {
@@ -498,8 +504,7 @@ textarea {
 
 textarea {
   resize: vertical;
-  min-height: 0;
-  field-sizing: content;
+  min-height: 96px;
   font-family: var(--font-sans), system-ui, sans-serif;
   font-weight: 300;
   font-size: 12px;
@@ -750,17 +755,23 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 
-  .contact-heading,
+  .contact .kicker,
+  .contact-title,
+  .contact-meta,
   .contact-links,
+  .contact-social,
   .contact-offer,
   .contact-form > form,
   .contact-form > .form-status { grid-column: 1; }
 
-  .contact-heading { grid-row: 1; }
-  .contact-links { grid-row: 2; }
-  .contact-offer { grid-row: 3; }
+  .contact .kicker { display: none; }
+  .contact-title { grid-row: 1; }
+  .contact-meta { display: contents; margin-top: 0; }
+  .contact-social { grid-row: 2; margin: 8px 0 0; }
+  .contact-links { grid-row: 3; margin-top: 18px; }
+  .contact-offer { grid-row: 4; }
   .contact-form > form,
-  .contact-form > .form-status { grid-row: 4; }
+  .contact-form > .form-status { grid-row: 5; }
 
   .spread.reverse .copy { order: 0; }
 
@@ -797,6 +808,14 @@ textarea:focus {
   textarea {
     padding: 12px 0;
     font-size: 16px;
+  }
+
+  textarea {
+    min-height: 0;
+    height: calc(1.55em + 24px);
+    field-sizing: content;
+    overflow: hidden;
+    resize: vertical;
   }
 
   textarea::placeholder {

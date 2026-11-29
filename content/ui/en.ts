@@ -13,6 +13,7 @@ export const ui = {
   home: {
     journalSubtitle: "Portfolio",
     issueTitle: "Projects",
+    contactKicker: "Contact",
     contactTitle: "Let's work together",
     offerTitle: "Project offer",
   },
