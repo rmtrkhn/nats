@@ -10,6 +10,7 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
 export function CoverCarousel({ locale }: { locale: Locale }) {
   const carousel = getUi(locale).carousel;
   const railRef = useRef<HTMLDivElement>(null);
+  const railAnim = useRef(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const pointerOpen = useRef(false);
@@ -348,12 +349,35 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
     dialogRef.current?.close();
   }
 
+  function animateRail(to: number) {
+    const rail = railRef.current;
+    if (!rail) return;
+    const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    const dest = Math.min(max, Math.max(0, to));
+    cancelAnimationFrame(railAnim.current);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = rail.scrollLeft;
+    const distance = dest - start;
+    if (reduce || Math.abs(distance) < 1) {
+      rail.scrollLeft = dest;
+      return;
+    }
+    const duration = Math.min(680, Math.max(320, Math.abs(distance) * 0.9));
+    const started = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - started) / duration);
+      rail.scrollLeft = start + distance * easeInOut(t);
+      if (t < 1) railAnim.current = requestAnimationFrame(step);
+    };
+    railAnim.current = requestAnimationFrame(step);
+  }
+
   function scrollRail(direction: number) {
     const rail = railRef.current;
     const card = rail?.querySelector<HTMLElement>(".covers-card");
     if (!rail || !card) return;
-    const gap = 16;
-    rail.scrollBy({ left: direction * (card.offsetWidth + gap), behavior: "smooth" });
+    const step = card.offsetWidth + 16;
+    animateRail(rail.scrollLeft + direction * step);
   }
 
   function snapRail() {
@@ -361,12 +385,12 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
     const card = rail?.querySelector<HTMLElement>(".covers-card");
     if (!rail || !card) return;
     const step = card.offsetWidth + 16;
-    const index = Math.round(rail.scrollLeft / step);
-    rail.scrollTo({ left: index * step, behavior: "smooth" });
+    animateRail(Math.round(rail.scrollLeft / step) * step);
   }
 
   function onRailPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
+    cancelAnimationFrame(railAnim.current);
     const rail = railRef.current;
     if (!rail) return;
     drag.current = {

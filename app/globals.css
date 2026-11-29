@@ -10,8 +10,8 @@
   --paper: #ebe6de;
   --gutter: 40px;
   --page: 1180px;
-  --nav-h: 56px;
-  --logo-h: 24px;
+  --nav-h: 88px;
+  --logo-h: 72px;
 }
 
 * { box-sizing: border-box; }
@@ -702,8 +702,8 @@ textarea:focus {
 @media (max-width: 800px) {
   :root {
     --gutter: 16px;
-    --nav-h: 52px;
-    --logo-h: 22px;
+    --nav-h: 72px;
+    --logo-h: 56px;
   }
 
   h1 { font-size: clamp(32px, 11vw, 44px); }
@@ -804,7 +804,7 @@ textarea:focus {
   .contact { padding: 48px 0 32px; }
 
   .foot-inner {
-    padding: 20px 0 36px;
+    padding: 16px 0 20px;
   }
 
   .foot-copy,
@@ -816,6 +816,12 @@ textarea:focus {
   textarea {
     padding: 12px 0;
     font-size: 16px;
+  }
+}
+
+@media (min-width: 801px) and (max-width: 1080px) {
+  .foot-inner {
+    padding: 16px 0 20px;
   }
 }
 
