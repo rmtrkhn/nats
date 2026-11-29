@@ -17,7 +17,7 @@ const sans = Outfit({
 });
 
 const description =
-  "Projektowanie wnętrz mieszkań i domów w Warszawie. Konsultacja, koncepcja, wizualizacje i nadzór.";
+  "Projektowanie wnętrz mieszkań i domów w Warszawie. Konsultacja, koncepcja, projekt i nadzór.";
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
