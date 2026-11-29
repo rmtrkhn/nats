@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     locale: "pl_PL",
     images: [
       {
-        url: "/og.jpg",
+        url: "/og-v2.jpg",
         width: 1200,
         height: 630,
         alt: "NATS",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "NATS — architekt wnętrz, Warszawa",
     description,
-    images: ["/og.jpg"],
+    images: ["/og-v2.jpg"],
   },
   icons: {
     icon: [
