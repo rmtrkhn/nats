@@ -14,25 +14,29 @@ export function PrivacyPage({ locale }: { locale: Locale }) {
         {copy.sections.map((section) => (
           <section key={section.heading}>
             <h2>{section.heading}</h2>
-            {section.paragraphs?.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-            {section.list ? (
+            {"paragraphs" in section
+              ? section.paragraphs.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))
+              : null}
+            {"list" in section ? (
               <ul>
                 {section.list.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
             ) : null}
-            {section.afterList?.map((link) => (
-              <p key={link.href}>
-                {link.before}
-                <a href={link.href} rel="noopener noreferrer" target="_blank">
-                  {link.label}
-                </a>
-                {link.after}
-              </p>
-            ))}
+            {"afterList" in section
+              ? section.afterList.map((link) => (
+                  <p key={link.href}>
+                    {link.before}
+                    <a href={link.href} rel="noopener noreferrer" target="_blank">
+                      {link.label}
+                    </a>
+                    {link.after}
+                  </p>
+                ))
+              : null}
           </section>
         ))}
         <p>
