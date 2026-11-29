@@ -89,20 +89,6 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
     };
   }, []);
 
-  useLayoutEffect(() => {
-    const stage = stageRef.current;
-    const track = trackRef.current;
-    if (!stage || !track) return;
-    const width = stage.clientWidth;
-    // An unloaded frame reports 0. Leave the CSS -100% offset so the middle
-    // slide stays visible instead of flashing the previous photo.
-    if (!width) {
-      track.style.transform = "";
-      return;
-    }
-    track.style.transform = `translate3d(${-width}px,0,0)`;
-  }, [photoIndex, openId]);
-
   useEffect(() => {
     const stage = stageRef.current;
     const track = trackRef.current;
@@ -119,6 +105,7 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
     let glideStart = 0;
     let glideMs = 0;
     let glideEase = easeInOut;
+    let queued = 0;
     let sampleX = 0;
     let sampleT = 0;
     let velocity = 0;
@@ -143,6 +130,18 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
       track.style.transform = `translate3d(${-w + next}px,0,0)`;
     };
 
+    const drainQueue = () => {
+      if (!alive || !queued || mode === "glide" || drag.armed) return;
+      const step = queued > 0 ? 1 : -1;
+      queued -= step;
+      const w = width();
+      if (!w || reduce) {
+        settle(step);
+        return;
+      }
+      glide(step > 0 ? -w : w, true);
+    };
+
     const settle = (delta: number) => {
       if (!alive) return;
       mode = "rest";
@@ -150,6 +149,10 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
       const next = (photoIndexRef.current + delta + count) % count;
       photoIndexRef.current = next;
       setPhotoIndex(next);
+      requestAnimationFrame(() => {
+        if (!alive) return;
+        drainQueue();
+      });
     };
 
     const tick = (now: number) => {
@@ -166,6 +169,11 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
       const w = width();
       if (w && glideTo <= -w + 0.5) settle(1);
       else if (w && glideTo >= w - 0.5) settle(-1);
+      else {
+        requestAnimationFrame(() => {
+          if (alive) drainQueue();
+        });
+      }
     };
 
     const kick = () => {
@@ -191,7 +199,11 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
     };
 
     goRef.current = (delta: number) => {
-      if (!alive || mode === "glide") return;
+      if (!alive) return;
+      if (mode === "glide") {
+        queued += delta;
+        return;
+      }
       const w = width();
       if (!w || reduce) {
         settle(delta);
@@ -277,6 +289,7 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
         cancelAnimationFrame(raf);
         raf = 0;
       }
+      queued = 0;
       drag.armed = false;
       stage.classList.remove("is-drag");
       paint(0);
@@ -287,7 +300,8 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
       const next = width();
       if (next === seenWidth) return;
       seenWidth = next;
-      realign();
+      if (mode === "glide") return;
+      paint(pos);
     });
 
     paint(0);
@@ -324,9 +338,28 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
       node.showModal();
       // Esc leaves keyboard focus on, so the next showModal() rings a control
       // inside the preview. A click should not show that ring.
-      if (fromPointer) node.focus({ preventScroll: true });
+      if (fromPointer) {
+        node.focus({ preventScroll: true });
+        // The same click must not hit backdrop / half-zones under the cursor.
+        suppressClick.current = true;
+        window.setTimeout(() => {
+          suppressClick.current = false;
+        }, 0);
+      }
     }
-  }, [project]);
+
+    const stage = stageRef.current;
+    const track = trackRef.current;
+    if (!stage || !track) return;
+    const clipW = stage.clientWidth;
+    if (!clipW) {
+      // Unloaded frame reports 0. Leave the CSS -100% offset so the middle
+      // slide stays visible instead of flashing the previous photo.
+      track.style.transform = "";
+      return;
+    }
+    track.style.transform = `translate3d(${-clipW}px,0,0)`;
+  }, [project, photoIndex, openId]);
 
   function openProject(id: string, button: HTMLButtonElement, fromPointer: boolean) {
     if (drag.current.moved) {
@@ -367,6 +400,7 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
 
   function onRailPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
+    if ((event.target as HTMLElement).closest(".covers-card")) return;
     const rail = railRef.current;
     if (!rail) return;
     drag.current = {
@@ -511,7 +545,12 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
           requestAnimationFrame(() => opener?.focus({ preventScroll: true }));
         }}
         onClick={(event) => {
-          if (event.target === event.currentTarget) event.currentTarget.close();
+          if (event.target !== event.currentTarget) return;
+          if (suppressClick.current) {
+            suppressClick.current = false;
+            return;
+          }
+          event.currentTarget.close();
         }}
         onPointerDown={(event) => {
           if (event.button !== 0) return;
@@ -565,6 +604,8 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
                     <img
                       className="covers-lightbox-sizer"
                       src={photo.original}
+                      width={photo.width}
+                      height={photo.height}
                       alt=""
                       aria-hidden="true"
                       draggable={false}
@@ -577,6 +618,8 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
                           <div className="covers-lightbox-slide" key={position}>
                             <img
                               src={frame.original}
+                              width={frame.width}
+                              height={frame.height}
                               alt={current ? `${project.title} — ${frame.label}` : ""}
                               aria-hidden={current ? undefined : true}
                               draggable={false}
