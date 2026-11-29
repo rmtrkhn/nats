@@ -848,7 +848,7 @@ textarea:focus {
   align-items: center;
   justify-content: center;
   min-height: min(78vh, 720px);
-  padding: 48px var(--gutter) 24px;
+  padding: 32px var(--gutter) 24px;
 }
 
 .journal-grid {
@@ -858,7 +858,7 @@ textarea:focus {
 
 .journal-top {
   text-align: center;
-  margin-bottom: 28px;
+  margin-bottom: 18px;
 }
 
 .journal-title,
@@ -884,7 +884,7 @@ textarea:focus {
 .journal-home {
   min-height: 0;
   align-items: flex-start;
-  padding-top: 56px;
+  padding-top: 32px;
   padding-bottom: 8px;
 }
 
