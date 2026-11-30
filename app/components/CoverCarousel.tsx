@@ -13,7 +13,21 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const pointerOpen = useRef(false);
-  const drag = useRef({ x: 0, y: 0, left: 0, armed: false, moved: false });
+  const drag = useRef({
+    x: 0,
+    y: 0,
+    left: 0,
+    scrollY: 0,
+    armed: false,
+    moved: false,
+    sampleX: 0,
+    sampleT: 0,
+    velocity: 0,
+  });
+  const claimX = useRef(false);
+  const railAnim = useRef(0);
+  const railTarget = useRef<number | null>(null);
+  const gesture = useRef({ left: 0, touch: false });
   const swipe = useRef({ x: 0, y: 0, armed: false });
   const suppressClick = useRef(false);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -35,21 +49,6 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
     return (value + count) % count;
   }
 
-  useEffect(() => {
-    const rail = railRef.current;
-    if (!rail) return;
-    const onWheel = (event: WheelEvent) => {
-      if (Math.abs(event.deltaY) >= Math.abs(event.deltaX)) return;
-      if (!event.deltaX) return;
-      const max = rail.scrollWidth - rail.clientWidth;
-      if ((rail.scrollLeft <= 0 && event.deltaX < 0) || (rail.scrollLeft >= max - 1 && event.deltaX > 0)) return;
-      event.preventDefault();
-      rail.scrollLeft += event.deltaX;
-    };
-    rail.addEventListener("wheel", onWheel, { passive: false });
-    return () => rail.removeEventListener("wheel", onWheel);
-  }, []);
-
   function readRail() {
     const rail = railRef.current;
     const card = rail?.querySelector<HTMLElement>(".covers-card");
@@ -64,6 +63,16 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
     const next = readRail();
     setPage(next.page);
     setPages(next.pages);
+  }, []);
+
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const onTouchMove = (event: TouchEvent) => {
+      if (claimX.current) event.preventDefault();
+    };
+    rail.addEventListener("touchmove", onTouchMove, { passive: false });
+    return () => rail.removeEventListener("touchmove", onTouchMove);
   }, []);
 
   useEffect(() => {
@@ -84,6 +93,7 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
     window.addEventListener("resize", update);
     return () => {
       if (frame) cancelAnimationFrame(frame);
+      cancelAnimationFrame(railAnim.current);
       rail.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", update);
     };
@@ -362,7 +372,9 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
   }, [project, photoIndex, openId]);
 
   function openProject(id: string, button: HTMLButtonElement, fromPointer: boolean) {
-    if (drag.current.moved) {
+    const rail = railRef.current;
+    const swiped = gesture.current.touch && !!rail && Math.abs(rail.scrollLeft - gesture.current.left) > 4;
+    if (drag.current.moved || swiped) {
       drag.current.moved = false;
       return;
     }
@@ -381,34 +393,82 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
     dialogRef.current?.close();
   }
 
-  function scrollRail(direction: number) {
+  function cardStep() {
     const rail = railRef.current;
     const card = rail?.querySelector<HTMLElement>(".covers-card");
-    if (!rail || !card) return;
-    const gap = 16;
-    rail.scrollBy({ left: direction * (card.offsetWidth + gap), behavior: "smooth" });
+    if (!rail || !card) return null;
+    return { rail, step: card.offsetWidth + 16 };
   }
 
-  function snapRail() {
+  function animateRail(to: number, flung = false) {
     const rail = railRef.current;
-    const card = rail?.querySelector<HTMLElement>(".covers-card");
-    if (!rail || !card) return;
-    const step = card.offsetWidth + 16;
-    const index = Math.round(rail.scrollLeft / step);
-    rail.scrollTo({ left: index * step, behavior: "smooth" });
+    if (!rail) return;
+    const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    const dest = Math.min(max, Math.max(0, to));
+    cancelAnimationFrame(railAnim.current);
+    railTarget.current = dest;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = rail.scrollLeft;
+    const distance = dest - start;
+    if (reduce || Math.abs(distance) < 1) {
+      rail.classList.remove("is-settling");
+      rail.scrollLeft = dest;
+      railTarget.current = null;
+      return;
+    }
+    rail.classList.add("is-settling");
+    const duration = flung
+      ? Math.min(680, Math.max(340, Math.abs(distance) * 0.9))
+      : Math.min(780, Math.max(480, Math.abs(distance) * 1.25));
+    const ease = flung ? easeOut : easeInOut;
+    const started = performance.now();
+    const step = (now: number) => {
+      const node = railRef.current;
+      if (!node) return;
+      const t = Math.min(1, (now - started) / duration);
+      node.scrollLeft = start + distance * ease(t);
+      if (t < 1) {
+        railAnim.current = requestAnimationFrame(step);
+        return;
+      }
+      node.classList.remove("is-settling");
+      if (railTarget.current === dest) railTarget.current = null;
+    };
+    railAnim.current = requestAnimationFrame(step);
+  }
+
+  function scrollRail(direction: number) {
+    const measured = cardStep();
+    if (!measured) return;
+    const base = railTarget.current ?? measured.rail.scrollLeft;
+    animateRail(base + direction * measured.step);
+  }
+
+  function snapRail(velocity = 0) {
+    const measured = cardStep();
+    if (!measured) return;
+    const { rail, step } = measured;
+    const coast = Math.max(-step * 1.35, Math.min(step * 1.35, -velocity * 260));
+    const index = Math.round((rail.scrollLeft + coast) / step);
+    animateRail(index * step, true);
   }
 
   function onRailPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
-    if ((event.target as HTMLElement).closest(".covers-card")) return;
     const rail = railRef.current;
     if (!rail) return;
+    gesture.current = { left: rail.scrollLeft, touch: event.pointerType !== "mouse" };
+    claimX.current = false;
     drag.current = {
       x: event.clientX,
       y: event.clientY,
       left: rail.scrollLeft,
+      scrollY: window.scrollY,
       armed: true,
       moved: false,
+      sampleX: event.clientX,
+      sampleT: performance.now(),
+      velocity: 0,
     };
   }
 
@@ -418,25 +478,48 @@ export function CoverCarousel({ locale }: { locale: Locale }) {
     const dx = event.clientX - drag.current.x;
     const dy = event.clientY - drag.current.y;
     if (!drag.current.moved) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      if (Math.abs(dy) > Math.abs(dx)) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      const scrolling = Math.abs(window.scrollY - drag.current.scrollY) > 2;
+      if (scrolling || Math.abs(dx) < Math.abs(dy) * 1.5) {
         drag.current.armed = false;
         return;
       }
       drag.current.moved = true;
-      rail.setPointerCapture(event.pointerId);
+      claimX.current = true;
+      cancelAnimationFrame(railAnim.current);
+      railTarget.current = null;
+      rail.classList.remove("is-settling");
+      rail.classList.add("is-drag");
+      drag.current.left = rail.scrollLeft + dx;
+      try {
+        rail.setPointerCapture(event.pointerId);
+      } catch {
+        // A pointer id is only capturable while that pointer is really down.
+      }
     }
+    const now = performance.now();
+    const elapsed = now - drag.current.sampleT;
+    if (elapsed > 0) {
+      drag.current.velocity =
+        drag.current.velocity * 0.65 + ((event.clientX - drag.current.sampleX) / elapsed) * 0.35;
+    }
+    drag.current.sampleX = event.clientX;
+    drag.current.sampleT = now;
     rail.scrollLeft = drag.current.left - dx;
   }
 
   function onRailPointerUp(event: React.PointerEvent<HTMLDivElement>) {
     if (!drag.current.armed && !drag.current.moved) return;
     const moved = drag.current.moved;
+    const idle = performance.now() - drag.current.sampleT;
+    const velocity = idle > 90 ? 0 : drag.current.velocity;
     drag.current.armed = false;
+    claimX.current = false;
     const rail = railRef.current;
+    rail?.classList.remove("is-drag");
     if (rail?.hasPointerCapture(event.pointerId)) rail.releasePointerCapture(event.pointerId);
     if (moved) {
-      snapRail();
+      snapRail(velocity);
       window.setTimeout(() => {
         drag.current.moved = false;
       }, 0);
